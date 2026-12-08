@@ -5,6 +5,7 @@
 #   Read treatment effect results from results_full_Proteomics.rds,
 #   annotate them with protein naming information from
 #   CALERIE_cleaned_protein_translation_table.csv, and return a data frame.
+#   ANALYTE_NAME is matched to the SeqId column (e.g., 10000-28).
 #
 # Parameters:
 #   analysis_type:
@@ -20,10 +21,11 @@
 #   fu:
 #     Follow-up timepoint filter.
 #     Allowed values: 1, 2, 3, 4, or a vector such as c(1, 3)
-#       1 = 3mo
-#       2 = 6mo
-#       3 = 12mo
-#       4 = 24mo
+#       1 = 12mo
+#       2 = 24mo
+#       3 = 3mo
+#       4 = 6mo
+#       (Older results without FU_LABEL: 1 = 3mo, 2 = 6mo, 3 = 12mo, 4 = 24mo.)
 #     Default: NULL, which returns all FU timepoints.
 #
 #   results_rds:
@@ -43,9 +45,9 @@
 # Examples:
 #   df <- get_annotated_treatment_effects()
 #
-#   df_3mo <- get_annotated_treatment_effects(fu = 1)
+#   df_12mo <- get_annotated_treatment_effects(fu = 1)
 #
-#   df_level_female_12mo <- get_annotated_treatment_effects(
+#   df_level_female_3mo <- get_annotated_treatment_effects(
 #     analysis_type = "level",
 #     group = "female",
 #     fu = 3
@@ -110,14 +112,17 @@ get_annotated_treatment_effects <- function(
     "4" = "24mo"
   )
   
-  treatment_effects$FU_LABEL <- fu_labels[as.character(treatment_effects$FU)]
+  # Results run with fu_labels already carry FU_LABEL; keep it.
+  if (!"FU_LABEL" %in% names(treatment_effects)) {
+    treatment_effects$FU_LABEL <- fu_labels[as.character(treatment_effects$FU)]
+  }
   
   if (!is.null(fu)) {
     treatment_effects <- treatment_effects[treatment_effects$FU %in% fu, ]
   }
   
   annotation_cols <- c(
-    "AptName",
+    "SeqId",
     "SomaId",
     "TargetFullName",
     "Target",
@@ -134,7 +139,7 @@ get_annotated_treatment_effects <- function(
     treatment_effects,
     annotation,
     by.x = "ANALYTE_NAME",
-    by.y = "AptName",
+    by.y = "SeqId",
     all.x = TRUE,
     sort = FALSE
   )
@@ -159,6 +164,80 @@ get_annotated_treatment_effects <- function(
   )
   
   annotated_df <- annotated_df[, output_cols]
-  
+
   annotated_df
+}
+
+
+# Function: get_translated_results()
+#
+# Purpose:
+#   Add protein naming information from
+#   CALERIE_cleaned_protein_translation_table.csv to every coefficients and
+#   treatment_effects table of a FAST_omics_WAS() result, keeping the nested
+#   structure, row order, and all existing columns.
+#   ANALYTE_NAME is matched to the SeqId column (e.g., 10000-28).
+#
+# Parameters:
+#   results:
+#     FAST_omics_WAS() result list.
+#
+#   translation_csv:
+#     Path to the protein translation table.
+#     Default: "CALERIE_cleaned_protein_translation_table.csv"
+#
+# Output:
+#   The same result list with SomaId, TargetFullName, Target, UniProt,
+#   EntrezGeneID, EntrezGeneSymbol, Uniprot_Unique, and Symbol_Unique
+#   inserted after ANALYTE_NAME.
+#
+# Example:
+#   translated <- get_translated_results(readRDS("results_full_Proteomics.rds"))
+
+get_translated_results <- function(
+    results,
+    translation_csv = "CALERIE_cleaned_protein_translation_table.csv"
+) {
+  translation <- read.csv(
+    translation_csv,
+    stringsAsFactors = FALSE,
+    check.names = FALSE,
+    na.strings = c("", "NA")
+  )
+  stopifnot(!anyDuplicated(translation$SeqId))
+
+  annotation_cols <- c(
+    "SomaId",
+    "TargetFullName",
+    "Target",
+    "UniProt",
+    "EntrezGeneID",
+    "EntrezGeneSymbol",
+    "Uniprot_Unique",
+    "Symbol_Unique"
+  )
+
+  for (analysis_name in c("analysis_change", "analysis_level")) {
+    for (group in c("all", "male", "female")) {
+      for (table_name in c("coefficients", "treatment_effects")) {
+        result_df <- results[[analysis_name]][[group]][[table_name]]
+        if (is.null(result_df)) next
+
+        annotation <- translation[
+          match(result_df$ANALYTE_NAME, translation$SeqId),
+          annotation_cols
+        ]
+        translated_df <- cbind(
+          result_df["ANALYTE_NAME"],
+          annotation,
+          result_df[setdiff(names(result_df), "ANALYTE_NAME")]
+        )
+        rownames(translated_df) <- NULL
+
+        results[[analysis_name]][[group]][[table_name]] <- translated_df
+      }
+    }
+  }
+
+  results
 }

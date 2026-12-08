@@ -74,9 +74,10 @@
   }
   # Enforce FU encoding as consecutive integers: 0, 1, 2, 3, ...
   # This prevents common trial encodings like months (0, 3, 6, 12).
+  # Codes may skip unobserved visits only when fu_labels names every code.
   unique_fu <- sort(unique(fu_num))
   expected_fu <- seq.int(0, max(unique_fu))
-  if (!identical(unique_fu, expected_fu)) {
+  if (is.null(fu_labels) && !identical(unique_fu, expected_fu)) {
     stop(
       "FU must be encoded as consecutive integers starting at 0: ",
       paste(expected_fu, collapse = ", "),

@@ -126,6 +126,9 @@ The map must cover exactly the observed FU codes, including `0`, with unique,
 nonblank labels. `FU == 0` remains baseline; labels and their mapping order do
 not change the model reference or visit order. The default `fu_labels = NULL`
 preserves existing output names and columns.
+With `fu_labels`, FU codes may skip visits that have no data (for example
+`0, 1, 2, 4`), as long as the map names every observed code. Without labels,
+codes must be consecutive.
 
 ### Parameters
 
@@ -367,7 +370,7 @@ columns**:
 |----------------|----------------|------------------------|------------------|
 | `SAMPLE_ID`             | Character                | Unique identifier for each sample                    | Unique, no duplicates                   |
 | `SUBJECT_ID`            | Character                | Subject identifier for tracking across follow-ups    | All SUBJECT_ID\*FU pairs must be unique |
-| `FU`                    | Factor                   | Follow-up timepoint                                  | Levels: 0 (baseline), 1..max (follow-ups), consecutive integers |
+| `FU`                    | Factor                   | Follow-up timepoint                                  | Levels: 0 (baseline), 1..max (follow-ups), consecutive integers (gaps allowed with `fu_labels`) |
 | `FEMALE`                | Factor                   | Sex indicator                                        | Levels: 0 (male), 1 (female)            |
 | `TREATMENT_GROUP`        | Factor or numeric        | Treatment assignment                                 | `0` = control, `1` = treatment          |
 | *Additional Covariates* | *Factor/Numeric/Logical* | *Optional columns for additional analysis variables* | *Any valid values*                      |

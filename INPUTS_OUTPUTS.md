@@ -14,7 +14,7 @@ A data frame with one row per sample (one subject can appear multiple times, onc
 |:---|:---:|:---|
 | `SAMPLE_ID` | character | Unique across the entire data frame — no duplicates |
 | `SUBJECT_ID` | character | Repeated across timepoints for the same person; every `SUBJECT_ID × FU` pair must be unique |
-| `FU` | factor (or numeric, auto-coerced) | Must contain `0` (baseline) and at least one follow-up (`1`, `2`, …); values must be consecutive integers with no gaps |
+| `FU` | factor (or numeric, auto-coerced) | Must contain `0` (baseline) and at least one follow-up (`1`, `2`, …); values must be consecutive integers with no gaps, unless `fu_labels` names every observed code |
 | `TREATMENT_GROUP` | factor (or numeric, auto-coerced) | `0` = control, `1` = treatment. Both groups must be present for a standard two-group study; assignment is constant within subject |
 | `FEMALE` | factor (or numeric, auto-coerced) | Binary: `0` = male, `1` = female |
 | *Additional covariates* | numeric / factor / logical | Any extra columns named in `additional_covariates`; NAs are allowed but reduce sample size |
@@ -126,8 +126,9 @@ fu_labels = c(`0` = "Baseline", `1` = "12mo", `2` = "24mo")
 
 Keys must match exactly the FU codes observed in the full phenotype input,
 including baseline `0`, before filtering or stratification. Keys and labels
-must be unique, nonblank, and nonmissing. The existing consecutive-code
-requirement remains in effect. Labels and mapping order do not change the
+must be unique, nonblank, and nonmissing. With labels supplied, FU codes may
+skip visits that have no data (for example `0, 1, 2, 4`); without labels the
+consecutive-code requirement remains in effect. Labels and mapping order do not change the
 baseline, follow-up reference, or visit order.
 
 With labels supplied, treatment-effect tables and the reports' `pheno_summary`

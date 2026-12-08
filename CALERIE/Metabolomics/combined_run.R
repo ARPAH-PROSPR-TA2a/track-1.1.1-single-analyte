@@ -7,12 +7,12 @@ library(tidyr)
 # -----------------------------
 # Paths and parameters
 # -----------------------------
-omics_raw_path <- path.expand("~/CALERIE/Metabolomics/data/OBT_log.csv")
-pheno_raw_path <- path.expand("~/CALERIE/data/Proteomics/CALERIE_clinical_w_omics_crosswalks.csv")
-genetic_pcs_path <- path.expand("~/CALERIE/data/Proteomics/CALERIE_GeneticPCs_20200727.xlsx")
+omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/Metabolomics/OBT_log.csv")
+pheno_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_clinical_w_omics_crosswalks.csv")
+genetic_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/CALERIE_GeneticPCs_20200727.xlsx")
 
-pipeline_repo <- path.expand("~/CALERIE/repos/track-1.1.1-single-analyte")
-out_dir <- path.expand("~/CALERIE/Metabolomics")
+pipeline_repo <- path.expand("~/FAST/GitHub/track-1.1.1")
+out_dir <- path.expand("~/FAST/Outputs/1.1.1/Metabolomics_1.1.1_Output")
 
 omics_type <- "Metabolomics"
 results_path <- file.path(out_dir, "results_Metabolomics.rds")
@@ -91,13 +91,18 @@ pheno <- pheno_raw |>
   mutate(
     FU = case_when(
       FU == 0 ~ 0,
-      FU == 6 ~ 1,
-      FU == 12 ~ 2,
-      FU == 24 ~ 3,
+      FU == 12 ~ 1,
+      FU == 24 ~ 2,
+      FU == 3 ~ 3,
+      FU == 6 ~ 4,
       TRUE ~ NA_real_
     ),
-    FU = factor(FU, levels = c(0, 1, 2, 3))
+    FU = factor(FU, levels = c(0, 1, 2, 3, 4))
   )
+
+fu_labels <- c(
+  "0" = "Baseline", "1" = "12mo", "2" = "24mo", "3" = "3mo", "4" = "6mo"
+)
 
 covariates <- c(
   c("PC1", "PC2", "PC3"),
@@ -118,6 +123,9 @@ pheno <- pheno |>
 stopifnot(nrow(pheno) > 0)
 stopifnot(!any(duplicated(pheno$SAMPLE_ID)))
 stopifnot(all(pheno$SAMPLE_ID %in% omics_raw$CLIENT_IDENTIFIER))
+
+# Keep labels for observed FU codes only; unobserved visits are not analyzed.
+fu_labels <- fu_labels[as.character(sort(unique(pheno$FU)))]
 
 # -----------------------------
 # Build omics table
@@ -149,7 +157,8 @@ results <- FAST_omics_WAS(
   pheno = pheno,
   omics = omics,
   omics_type = omics_type,
-  additional_covariates = covariates
+  additional_covariates = covariates,
+  fu_labels = fu_labels
 )
 
 saveRDS(results, file = results_path)
@@ -167,7 +176,8 @@ reports <- FAST_omics_WAS_reports(
   pheno = pheno,
   omics = omics,
   omics_type = omics_type,
-  additional_covariates = covariates
+  additional_covariates = covariates,
+  fu_labels = fu_labels
 )
 
 saveRDS(reports, file = reports_path)
