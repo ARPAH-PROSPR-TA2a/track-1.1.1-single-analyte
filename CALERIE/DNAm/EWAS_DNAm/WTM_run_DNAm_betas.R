@@ -16,7 +16,7 @@ omics_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/GRSet_fully_filtered
 pheno_raw_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_CPR_processed_pheno.rds")
 control_pc_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_control_pcs_rgset_goodsamples.csv")
 cell_count_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_SALAS_cell_counts_chunk.csv")
-cell_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/Cell_PCs.csv")
+cell_pcs_path <- path.expand("~/FAST/Data/CALERIE/Raw/DNAm/CALERIE_CPR_EPIC_cell_counts.csv")
 
 pipeline_repo <- path.expand("~/FAST/GitHub/track-1.1.1")
 out_dir <- path.expand("~/FAST/Outputs/1.1.1")
@@ -78,7 +78,7 @@ stopifnot(!any(is.na(omics_raw)))
 stopifnot(!any(duplicated(pheno_raw$Barcode)))
 stopifnot(!any(duplicated(control_pc$filenames)))
 stopifnot(!any(duplicated(cell_count$IDATid)))
-stopifnot(!any(duplicated(cell_PCs$SAMPLE_ID)))
+stopifnot(!any(duplicated(cell_PCs$barcode)))
 
 # -----------------------------
 # Build phenotype table
@@ -130,14 +130,16 @@ pheno <- pheno_raw |>
     ))
   ) |>
   left_join(
-    cell_PCs |> select(SAMPLE_ID, any_of(paste0("cell_PC", 1:4))),
+    cell_PCs |> select(SAMPLE_ID = barcode, any_of(c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"))),
     by = "SAMPLE_ID"
   )
+
+fu_labels <- c("0" = "Baseline", "1" = "12mo", "2" = "24mo")
 
 covariates <- c(
   c("snppc1.x", "snppc2.x", "snppc3.x"),
   c("agebl", "deidsite", "bmistrat"),
-  paste0("cell_PC", 1:4),
+  c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"),
   paste0("PC", 1:3)
 )
 
@@ -225,7 +227,8 @@ results <- FAST_omics_WAS(
   n_cores = n_cores,
   checkpoint_dir = file.path(out_dir, "checkpoints"),
   checkpoint_batch_size = checkpoint_batch_size,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(
@@ -245,7 +248,8 @@ reports <- FAST_omics_WAS_reports(
   omics = omics,
   omics_type = omics_type,
   additional_covariates = covariates,
-  verbose = TRUE
+  verbose = TRUE,
+  fu_labels = fu_labels
 )
 
 saveRDS(
