@@ -25,6 +25,14 @@ source("/path/to/track-1.1.1-single-analyte/main.R")
 The pipeline automatically sources all necessary helper functions from
 the same directory, without changing your working directory.
 
+## Simulated examples
+
+All participant identifiers, sample identifiers, demographic characteristics, clinical measurements, outcomes and omics measurements in these examples are simulated.
+
+Run `Rscript --vanilla Examples/generate_example_data.R` from the repository
+root to regenerate the inputs. See the [example instructions](Examples/README.md)
+to verify them or rebuild the results and plots.
+
 ## FAST_omics_WAS()
 
 The main function for conducting omics-wide association analyses.
